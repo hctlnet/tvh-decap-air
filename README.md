@@ -21,6 +21,9 @@ The samples are unsigned bytes at 2.048 Msps (`DECAP_IQ_CU8`).
   dab-air / dab-tsni pid=256
   ```
 
+  Ensembles received so are listed, with the ones by satellite, in
+  [libdvbdab docs/tested-muxes.md](https://github.com/hctlnet/libdvbdab/blob/main/docs/tested-muxes.md#from-the-air).
+
 - **FM:** each station is a TS with one radio service in stereo. It carries
   RDS: the name, radio text, RadioText Plus and the programme type.
 - **AM:** each station is a TS with one radio service, named by its frequency.
