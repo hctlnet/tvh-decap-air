@@ -127,11 +127,9 @@ void FmStream::onAudio(const int16_t* pcm, size_t frames) {
     // characters), the programme type and its name
     const std::string text = rdsTextAsIs(info.text);
     muxer_.setRadioText(sid_, text);
-    if (!info.tags.empty()) {
-        std::vector<std::array<uint8_t, 3>> tags;
-        for (const auto& t : info.tags) tags.push_back({t.type, t.start, t.length_minus_1});
-        muxer_.setRadioTextPlus(sid_, text, tags, info.item_toggle, info.item_running);
-    }
+    std::vector<std::array<uint8_t, 3>> tags;   // (may be empty: the station has withdrawn them)
+    for (const auto& t : info.tags) tags.push_back({t.type, t.start, t.length_minus_1});
+    muxer_.setRadioTextPlus(sid_, text, tags, info.item_toggle, info.item_running);
     muxer_.setProgrammeType(sid_, info.pty, info.ptyn);
     // the name, when RDS gives one or another one: the first SDT, or a new
     // version of it, has it (a name sent in turns whose words are on for a
