@@ -39,8 +39,8 @@ void TsMuxer::updateServiceLabel(uint16_t sid, const std::string& name) {
 void TsMuxer::showRadioTextPart(RadioText& rt, size_t part) {
     rt.part = part;
     rt.text = rt.parts[part].text;
-    rt.ab = !rt.ab;  // a new text: receivers start it anew
-    rt.frame = uecpRadioTextFrame(rt.text, rt.ab);
+    rt.fresh = true;
+    rt.frame = uecpRadioTextFrame(rt.text, true);
     rt.plus_frame = uecpRtPlusFrame(rtPlusTags(rt.parts[part], rt.tags), rt.item_toggle, rt.item_running);
     rt.sent_pts = -1;
 }
@@ -66,8 +66,8 @@ void TsMuxer::setRadioText(uint16_t sid, const std::string& text) {
         // no text: an empty RadioText
         rt.part = 0;
         rt.text.clear();
-        rt.ab = !rt.ab;
-        rt.frame = uecpRadioTextFrame(rt.text, rt.ab);
+        rt.fresh = true;
+        rt.frame = uecpRadioTextFrame(rt.text, true);
         rt.plus_frame.clear();
         rt.sent_pts = -1;
         return;
@@ -123,6 +123,11 @@ void TsMuxer::outputRadioTexts(int64_t pts) {
         outputPes(services_[it->second].rds_pid, frames.data(), frames.size(),
                   own != last_audio_pts_.end() ? own->second : pts, false, 0, 0xBD);
         rt.sent_pts = pts;
+        if (rt.fresh) {
+            // from now on it is a repetition of the same text
+            rt.fresh = false;
+            rt.frame = uecpRadioTextFrame(rt.text, false);
+        }
     }
 }
 

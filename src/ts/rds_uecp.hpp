@@ -48,8 +48,10 @@ std::vector<uint8_t> uecpLabelFrame(const std::string& utf8);
 std::vector<uint8_t> uecpProgrammeTypeFrames(int pty, const std::string& ptyn);
 
 // A UECP frame with a RadioText message (MEC 0x0A) of rds_text (a part from
-// rdsRadioTextParts; empty: no text); ab_flag: the A/B flag, changed with the text
-std::vector<uint8_t> uecpRadioTextFrame(const std::string& rds_text, bool ab_flag);
+// rdsRadioTextParts; empty: no text). toggle_ab: the text is a new one, so the encoder
+// is to change the A/B flag, at which receivers clear their display and read the
+// text anew; false when the same text is sent again
+std::vector<uint8_t> uecpRadioTextFrame(const std::string& rds_text, bool toggle_ab);
 
 // A tag of RadioText Plus (RT+, IEC 62106-6): a part of the RadioText and
 // what it is (the content types are those of DL Plus). start and length - 1

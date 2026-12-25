@@ -10,9 +10,14 @@
 // the SDT again only when its version changes), the same name again makes
 // none. A service named from the start has its SDT from the start.
 //
+// The RadioText of a service changes the A/B flag (UECP: bit 0 of the
+// configuration) when it goes out first, not when it is sent again.
+//
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "../src/ts/ts_muxer.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -131,6 +136,43 @@ static void sdtVersions() {
           "SDT: a service named from the start has none at the start");
 }
 
+static void radioText() {
+    TsMuxer mux;
+    std::vector<uint8_t> ts;
+    mux.setOutput([&](const uint8_t* d, size_t n) { ts.insert(ts.end(), d, d + n); });
+    mux.setStream(1, "FM");
+    TsService svc{};
+    svc.sid = 1;
+    svc.pmt_pid = 0x100;
+    svc.audio_pid = 0x200;
+    svc.rds_pid = 0x1100;
+    mux.addService(svc);
+    int64_t pts = 90000;
+    const std::vector<uint8_t> frame(200, 0x55);
+    auto run = [&](int seconds) {
+        for (int64_t end = pts + seconds * 90000; pts < end; pts += 2160) mux.feedAudioFrame(1, frame.data(), frame.size(), pts);
+    };
+    auto find = [&](const std::vector<uint8_t>& what, size_t from) {
+        for (size_t i = from; i + what.size() <= ts.size(); i++)
+            if (std::equal(what.begin(), what.end(), ts.begin() + static_cast<std::ptrdiff_t>(i))) return i;
+        return ts.size();
+    };
+    const std::string text = "Hello RDS";
+    auto flags = [&](size_t from) {   // bit 0 of the configuration of each RadioText message with that text
+        std::vector<uint8_t> head = {0x0A, 0x00, 0x00, static_cast<uint8_t>(1 + text.size())};
+        std::string out;
+        for (size_t p = from; (p = find(head, p)) < ts.size(); p++)
+            if (find({text.begin(), text.end()}, p) == p + 5) out += static_cast<char>('0' + (ts[p + 4] & 1));
+        return out;
+    };
+    mux.setRadioText(1, text);
+    run(5);
+    run(8);
+    const std::string f = flags(0);
+    CHECK(f.size() >= 4 && f[0] == '1' && f.find('1', 1) == std::string::npos,
+          "the A/B flag is to be changed by the first message of a text alone: %s", f.c_str());
+}
+
 int main() {
     sdtVersions();
     constexpr uint16_t kAudioPid = 0x1000;
@@ -205,6 +247,8 @@ int main() {
     CHECK(got == audio, "the audio of the PES is not the audio that went in (%zu bytes, %zu in)", got.size(), audio.size());
     CHECK(pcrs == starts && starts == static_cast<int>(sizeof(sizes) / sizeof(sizes[0])) - 1,
           "%d PES, %d PCRs, for %zu frames", starts, pcrs, sizeof(sizes) / sizeof(sizes[0]));
+
+    radioText();
 
     std::printf("%d PES of audio, %zu bytes\n", starts, got.size());
     if (failures) {
