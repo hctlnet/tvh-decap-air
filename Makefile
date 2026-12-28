@@ -3,7 +3,7 @@
 # libavcodec for the audio of FM and AM stations (without it the plugin has
 # DAB only).
 # the version of the plugin, as its release is tagged
-VERSION := 0.1.0
+VERSION := 0.1.1
 CXX     ?= c++
 OPT     ?= -O2 -g
 BUILD   ?= build

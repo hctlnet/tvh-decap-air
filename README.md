@@ -51,7 +51,7 @@ make install    # air.so into the plugin directory of tvh-decap, the tools besid
 `DVBDAB_REF=<prefix>` it also compares the output with the receivers' earlier
 form in libdvbdab.
 
-The version of the plugin is 0.1.0 (`VERSION` in the Makefile).
+The version of the plugin is 0.1.1 (`VERSION` in the Makefile).
 
 ## Trying it without a host
 
